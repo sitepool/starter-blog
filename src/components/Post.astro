@@ -1,0 +1,73 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import Base from '../layouts/Base.astro';
+import type { GenericEntry } from '../lib/cms';
+import { authorOf, loadSite, pathOf, relatedPosts, words, type AuthorFields, type PostFields } from '../lib/site';
+import Picture from './Picture.astro';
+import PostList from './PostList.astro';
+import PostMeta from './PostMeta.astro';
+
+/** A post, below it who wrote it and what goes with it. */
+interface Props {
+    entry: GenericEntry;
+}
+
+const { entry } = Astro.props;
+const { title, locale } = entry.data.cms;
+const { description, image, body } = entry.data as PostFields;
+const site = await loadSite(locale);
+const text = words(locale);
+const author = authorOf(entry, site);
+const { image: portrait, bio } = (author?.data ?? {}) as AuthorFields;
+const related = relatedPosts(entry, site);
+---
+
+<Base title={title} description={description} entry={entry}>
+    <article>
+        <div class:list={['field', image && 'field--picture']}>
+            <div class="column">
+                {site.archive && (
+                    <p class="back" data-search-ignore>
+                        <a href={pathOf(site.archive)}>
+                            {text.backTo} {site.archive.data.cms.title}
+                        </a>
+                    </p>
+                )}
+                <h1 {...cmsAttrs(entry, '$title')}>{title}</h1>
+                {description && (
+                    <p class="lead" {...cmsAttrs(entry, 'description')}>
+                        {description}
+                    </p>
+                )}
+                <PostMeta post={entry} site={site} />
+            </div>
+        </div>
+        {image && (
+            <div class="overlap">
+                <div class="wrap">
+                    <Picture image={image} sizes="(min-width: 68rem) 63rem, 100vw" eager {...cmsAttrs(entry, 'image')} />
+                </div>
+            </div>
+        )}
+        {body && <div class="column richtext" {...cmsAttrs(entry, 'body')} set:html={body} />}
+    </article>
+    {author && (bio || portrait) && (
+        <aside class="column author" data-search-ignore>
+            {portrait && <Picture image={{ ...portrait, alt: '' }} sizes="6rem" {...cmsAttrs(author, 'image')} />}
+            <div>
+                <p class="author__name">
+                    <a href={pathOf(author)} {...cmsAttrs(author, '$title')}>
+                        {author.data.cms.title}
+                    </a>
+                </p>
+                {bio && <p {...cmsAttrs(author, 'bio')}>{bio}</p>}
+            </div>
+        </aside>
+    )}
+    {related.length > 0 && (
+        <section class="wrap" data-search-ignore>
+            <h2>{text.related}</h2>
+            <PostList posts={related} site={site} heading="h3" />
+        </section>
+    )}
+</Base>

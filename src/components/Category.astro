@@ -1,0 +1,32 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import Base from '../layouts/Base.astro';
+import type { GenericEntry } from '../lib/cms';
+import { loadSite, postsOf, words, type CategoryFields } from '../lib/site';
+import PostList from './PostList.astro';
+
+/** A category with all posts in it. */
+interface Props {
+    entry: GenericEntry;
+}
+
+const { entry } = Astro.props;
+const { title, locale } = entry.data.cms;
+const { description } = entry.data as CategoryFields;
+const site = await loadSite(locale);
+const posts = postsOf(entry, site);
+---
+
+<Base title={title} description={description} entry={entry} listing>
+    <div class="field">
+        <div class="wrap">
+            <h1 {...cmsAttrs(entry, '$title')}>{title}</h1>
+            {description && (
+                <p class="lead" {...cmsAttrs(entry, 'description')}>
+                    {description}
+                </p>
+            )}
+        </div>
+    </div>
+    <div class="wrap">{posts.length > 0 ? <PostList posts={posts} site={site} /> : <p>{words(locale).noPosts}</p>}</div>
+</Base>

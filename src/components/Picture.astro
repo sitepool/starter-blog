@@ -1,0 +1,46 @@
+---
+import type { Image } from '../lib/site';
+
+/**
+ * An image from the CMS. Not Astro's `<Image />` on purpose: the platform renders the widths in
+ * `variants` and picks the format for the browser. `sizes` says how wide the image is in the layout.
+ * `data-cms` (from cmsAttrs()) goes on the `<img>`.
+ *
+ * The focal point from the CMS (`focalPoint`) becomes `object-position`: where the CSS crops an image
+ * with `object-fit: cover`, this point stays visible. Without one, the CSS decides (usually the
+ * centre). A `style` of your own is kept and comes after it.
+ */
+interface Props {
+    image: Image;
+    sizes: string;
+    /** For the image at the very top of the page: do not load it lazily. */
+    eager?: boolean;
+    class?: string;
+    style?: string;
+    [attribute: string]: unknown;
+}
+
+const { image, sizes, eager = false, style, ...attributes } = Astro.props;
+const srcset = image.variants?.length > 1 ? image.variants.map((v) => `${v.url} ${v.width}w`).join(', ') : undefined;
+const focal = image.focalPoint;
+const position = focal ? `object-position: ${percent(focal.x)} ${percent(focal.y)}` : undefined;
+const styles = [position, style].filter(Boolean).join('; ') || undefined;
+
+function percent(fraction: number): string {
+    return `${Math.round(Math.min(Math.max(fraction, 0), 1) * 10000) / 100}%`;
+}
+---
+
+<img
+    src={image.url}
+    srcset={srcset}
+    sizes={srcset ? sizes : undefined}
+    width={image.width ?? undefined}
+    height={image.height ?? undefined}
+    alt={image.alt ?? ''}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+    style={styles}
+    {...attributes}
+/>

@@ -1,0 +1,48 @@
+---
+import { cmsPath } from '@sitepool/cms-loader';
+import type { CmsContentLocales } from '@sitepool/cms-loader';
+import { overviewPath, type GenericEntry } from '../lib/cms';
+
+/**
+ * The language versions of the page: for every locale of the project a link to the same entry there,
+ * or to the overview of that locale if the entry does not exist in it. Only shown when the project
+ * has more than one locale.
+ */
+interface Props {
+    locales: CmsContentLocales | null;
+    current: string;
+    entry?: GenericEntry;
+}
+
+const { locales, current, entry } = Astro.props;
+const links = (locales?.locales ?? []).map((locale) => ({
+    locale,
+    href: (entry === undefined ? null : cmsPath(entry, locale)) ?? overviewPath(locale, locales),
+}));
+
+const words = {
+    de: { language: 'Sprache' },
+    en: { language: 'Language' },
+};
+const { language } = words[current.split('-')[0] as keyof typeof words] ?? words.en;
+---
+
+{links.length > 1 && (
+    <nav aria-label={language}>
+        <ul>
+            {links.map(({ locale, href }) => (
+                <li>
+                    {locale === current ? (
+                        <span aria-current="page" lang={locale}>
+                            {locale.toUpperCase()}
+                        </span>
+                    ) : (
+                        <a href={href} hreflang={locale} lang={locale}>
+                            {locale.toUpperCase()}
+                        </a>
+                    )}
+                </li>
+            ))}
+        </ul>
+    </nav>
+)}

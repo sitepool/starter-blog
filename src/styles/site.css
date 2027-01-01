@@ -1,0 +1,663 @@
+/*
+ * The look of the blog. `--accent` is the one setting to change: the field of colour at the top of every page,
+ * text, links and lines are mixed from it. As the colour of links it must be readable on that field (contrast
+ * of at least 4.5:1).
+ */
+@font-face {
+    font-family: Literata;
+    src: url('../fonts/literata-latin-wght-normal.woff2') format('woff2');
+    font-weight: 200 900;
+    font-display: swap;
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+        U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: Literata;
+    src: url('../fonts/literata-latin-wght-italic.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+        U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: Literata;
+    src: url('../fonts/literata-latin-ext-wght-normal.woff2') format('woff2');
+    font-weight: 200 900;
+    font-display: swap;
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0,
+        U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: Literata;
+    src: url('../fonts/literata-latin-ext-wght-italic.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0,
+        U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+    --accent: #a3154a;
+    --field: color-mix(in oklab, var(--accent) 17%, #fff);
+    --ink: color-mix(in oklab, var(--accent) 38%, #000);
+    --muted: color-mix(in oklab, var(--ink) 78%, #fff);
+    --line: color-mix(in oklab, var(--accent) 30%, #fff);
+
+    --font: Literata, Georgia, serif;
+    --text-l: clamp(1.2rem, 1.12rem + 0.4vw, 1.4rem);
+    --text-xl: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+    --text-xxl: clamp(2.2rem, 1.7rem + 2.3vw, 3.5rem);
+    --claim: clamp(2.5rem, 1.6rem + 4vw, 4.75rem);
+
+    --page: 68rem;
+    /* The text column: 65 to 70 characters per line. */
+    --column: 40rem;
+    --gutter: clamp(1.25rem, 4vw, 2.5rem);
+    --space: clamp(3rem, 6vw, 5rem);
+
+    color-scheme: light;
+}
+
+*,
+::before,
+::after {
+    box-sizing: border-box;
+}
+html {
+    scroll-padding-top: 1rem;
+    -webkit-text-size-adjust: 100%;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    color: var(--ink);
+    font: 400 1.125rem/1.6 var(--font);
+    overflow-wrap: break-word;
+}
+main {
+    flex: 1;
+    padding-bottom: var(--space);
+    overflow-x: clip;
+}
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+h1 {
+    font-size: var(--text-xxl);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    hyphens: auto;
+}
+h2 {
+    font-size: var(--text-xl);
+}
+h3 {
+    font-size: var(--text-l);
+}
+a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 0.07em;
+}
+a:hover {
+    text-decoration-thickness: 0.14em;
+}
+:is(h1, h2, h3, .author__name) a {
+    color: inherit;
+    text-decoration-color: transparent;
+}
+:is(h1, h2, h3, .author__name) a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+}
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+.wrap {
+    width: 100%;
+    max-width: var(--page);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+.column {
+    width: 100%;
+    max-width: calc(var(--column) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+.lead {
+    margin: 1rem 0 0;
+    max-width: 38rem;
+    font-size: var(--text-l);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+.meta {
+    margin: 1rem 0 0;
+    font-size: 1rem;
+    color: var(--muted);
+}
+.meta a {
+    color: inherit;
+}
+.meta a:hover {
+    color: var(--accent);
+}
+.all {
+    margin: var(--space) 0 0;
+    font-size: var(--text-l);
+    font-weight: 600;
+}
+.skip {
+    position: absolute;
+    inset-inline-start: 1rem;
+    top: -10rem;
+    z-index: 10;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: #fff;
+}
+.skip:focus {
+    top: 1rem;
+}
+
+/* ---------- Field of colour ---------- */
+
+/* Header and top of the page are on one colour, the first image reaches beyond it. */
+.site-header,
+.field {
+    background: var(--field);
+}
+.field {
+    margin-bottom: var(--space);
+    padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+}
+.field--picture {
+    margin-bottom: 0;
+    padding-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+.overlap {
+    margin-bottom: var(--space);
+}
+.field--picture + .overlap {
+    background: linear-gradient(var(--field) var(--edge, 30vw), #fff 0);
+}
+.overlap img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+}
+.claim {
+    max-width: 16em;
+    font-size: var(--claim);
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+.back {
+    margin: 0 0 1.25rem;
+    font-size: 1rem;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+    position: relative;
+    z-index: 5;
+}
+.site-header > .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.75rem;
+    min-height: 5rem;
+    padding-block: 0.75rem;
+}
+.brand {
+    margin-inline-end: auto;
+    color: var(--ink);
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+.brand img {
+    display: block;
+    width: auto;
+    height: 2.75rem;
+    max-width: 12rem;
+    object-fit: contain;
+    object-position: left;
+}
+.menu-toggle {
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.site-menu {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-size: 1.0625rem;
+}
+.site-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.site-menu :is(nav, ol) a,
+.site-menu nav span {
+    color: var(--ink);
+    text-decoration-color: transparent;
+}
+.site-menu a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+}
+.site-menu nav [aria-current='page'],
+.site-menu nav [data-active] > a {
+    text-decoration: underline;
+    text-decoration-thickness: 0.14em;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.35em;
+}
+.site-menu nav > ul {
+    display: flex;
+    gap: 0.25rem 1.4rem;
+}
+.site-menu nav > ul > li > a,
+.site-menu nav > ul > li > span {
+    display: block;
+    padding-block: 0.5rem;
+}
+
+cms-search {
+    position: relative;
+}
+cms-search label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+cms-search input {
+    width: 12.5rem;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+}
+cms-search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+.cms-search-results,
+.cms-search-status:not(:empty) {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 6;
+    width: min(26rem, calc(100vw - 2 * var(--gutter)));
+    max-height: 60vh;
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    background: #fff;
+    list-style: none;
+}
+.cms-search-results li {
+    padding-block: 0.75rem;
+}
+.cms-search-results li + li {
+    border-top: 1px solid var(--line);
+}
+.cms-search-results a {
+    font-weight: 600;
+}
+.cms-search-results p {
+    margin: 0.2rem 0 0;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.cms-search-results mark {
+    background: var(--field);
+    color: inherit;
+}
+
+@media (min-width: 64rem) {
+    .menu-toggle {
+        display: none;
+    }
+    /* Submenus open on hover and when tabbed through; deeper levels are inside them. */
+    .site-menu nav > ul > li {
+        position: relative;
+    }
+    .site-menu nav > ul > li > ul {
+        position: absolute;
+        top: 100%;
+        inset-inline-start: -1.25rem;
+        min-width: 14rem;
+        padding: 0.75rem 1.25rem;
+        border: 1px solid var(--line);
+        background: #fff;
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity 0.12s;
+    }
+    .site-menu nav > ul > li:is(:hover, :focus-within):not([data-closed]) > ul {
+        visibility: visible;
+        opacity: 1;
+    }
+    .site-menu nav > ul > li > ul :is(a, span) {
+        display: block;
+        padding-block: 0.35rem;
+    }
+    .site-menu nav ul ul ul {
+        padding-inline-start: 1rem;
+    }
+}
+
+@media (max-width: 63.99rem) {
+    .site-header[data-ready]:not([data-open]) .site-menu {
+        display: none;
+    }
+    .site-menu {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        padding-bottom: 1.5rem;
+    }
+    .site-menu nav > ul {
+        flex-direction: column;
+    }
+    .site-menu nav ul ul {
+        padding-inline-start: 1rem;
+    }
+    .site-menu nav :is(a, span) {
+        display: block;
+        padding-block: 0.5rem;
+    }
+    cms-search input {
+        width: 100%;
+    }
+    .cms-search-results,
+    .cms-search-status:not(:empty) {
+        position: static;
+        width: auto;
+        max-height: none;
+        margin-top: 0.5rem;
+    }
+}
+
+/* ---------- Lists ---------- */
+
+.latest {
+    display: grid;
+    gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+}
+.latest p:not(.meta) {
+    margin: 0.9rem 0 0;
+    font-size: var(--text-l);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+.latest h2 {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+}
+
+.posts {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.posts > li {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 1rem;
+}
+.posts p:not(.meta) {
+    margin: 0.6rem 0 0;
+    max-width: var(--column);
+    text-wrap: pretty;
+}
+.posts .meta {
+    margin-top: 0.6rem;
+}
+.posts__image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+}
+h2 + .posts {
+    margin-top: 1.75rem;
+}
+
+.archive {
+    display: grid;
+    gap: 3rem;
+}
+.archive h2 {
+    margin-bottom: 1rem;
+}
+.archive ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.archive li {
+    display: grid;
+    gap: 0 1.5rem;
+    margin-top: 0.9rem;
+}
+.archive li a {
+    font-size: var(--text-l);
+    line-height: 1.35;
+}
+.archive time {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+.richtext + .column > .archive {
+    margin-top: var(--space);
+}
+
+@media (min-width: 48rem) {
+    .posts > li {
+        display: grid;
+        grid-template-columns: 1fr 20rem;
+        gap: clamp(2rem, 4vw, 3.5rem);
+        align-items: start;
+    }
+    .archive li {
+        grid-template-columns: 9rem 1fr;
+        align-items: baseline;
+    }
+}
+@media (min-width: 64rem) {
+    .overlap {
+        --edge: 50%;
+    }
+    .latest--picture {
+        grid-template-columns: 3fr 2fr;
+    }
+    /* The text next to the large image begins below the field of colour. */
+    .field--picture + .overlap:has(.latest) {
+        --edge: 9rem;
+    }
+    .latest--picture > div {
+        padding-top: 11rem;
+    }
+}
+
+/* ---------- People ---------- */
+
+.person {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    align-items: center;
+}
+.person img {
+    width: 11rem;
+    height: 11rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.author {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    margin-block: var(--space);
+}
+.author img {
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.author p {
+    margin: 0.25rem 0 0;
+}
+.author .author__name {
+    margin: 0;
+    font-size: var(--text-l);
+    font-weight: 600;
+}
+@media (min-width: 40rem) {
+    .person:has(img) {
+        grid-template-columns: auto 1fr;
+    }
+}
+
+/* ---------- Body text ---------- */
+
+/* Rich text from the CMS; tables, images and alignment are in richtext.css. */
+main .richtext {
+    font-size: 1.1875rem;
+    line-height: 1.65;
+}
+.richtext > :first-child {
+    margin-top: 0;
+}
+.richtext > :last-child {
+    margin-bottom: 0;
+}
+.richtext h2 {
+    margin: 2.75rem 0 0.75rem;
+    font-size: 1.6rem;
+}
+.richtext h3 {
+    margin: 2rem 0 0.5rem;
+    font-size: 1.25rem;
+}
+.richtext :is(ul, ol) {
+    padding-inline-start: 1.5rem;
+}
+.richtext li {
+    margin-block: 0.45rem;
+}
+.richtext li::marker {
+    color: var(--accent);
+}
+.richtext blockquote {
+    margin: 2.5rem 0;
+    font-size: 1.6rem;
+    font-style: italic;
+    line-height: 1.35;
+    color: var(--accent);
+    text-wrap: balance;
+}
+.richtext blockquote p {
+    margin: 0;
+}
+main .richtext figure {
+    margin-block: 2.25rem;
+}
+/* The page is always light, even if the browser prefers dark. */
+main .richtext figcaption {
+    font-size: 1rem;
+    color: var(--muted);
+}
+main .richtext :is(th, td) {
+    padding: 0.6rem 1.75rem 0.6rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+}
+main .richtext thead th,
+main .richtext tr:first-child > th {
+    background: none;
+    border-bottom-color: var(--ink);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+    background: var(--ink);
+    color: #fff;
+}
+.site-footer a {
+    color: inherit;
+}
+.site-footer :focus-visible {
+    outline-color: currentColor;
+}
+.site-footer .wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 2rem;
+    padding-block: 3rem;
+}
+.site-footer ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.site-footer li + li {
+    margin-top: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

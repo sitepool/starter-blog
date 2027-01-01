@@ -1,0 +1,154 @@
+---
+import { getSearchConfig } from '@sitepool/cms-loader';
+
+/**
+ * The search of the website: an input, and below it the results in the locale of the page.
+ *
+ * Only drawn when the environment has a search, which the build asks the CMS once. The browser then
+ * queries the search service of the platform, without a key. The logic is in
+ * `@sitepool/cms-loader/search`, so a website can build markup of its own on it. When the service
+ * answers 404 (the search has been switched off since), the input hides itself.
+ *
+ * Without JavaScript there is nothing to search, because a static site has no server to answer. That
+ * is why the form stays hidden until the script has started.
+ */
+interface Props {
+    locale: string;
+}
+
+const { locale } = Astro.props;
+const config = await getSearchConfig();
+
+// The texts of this component. A further language is one more entry here.
+const texts = {
+    de: {
+        label: 'Suche',
+        placeholder: 'Seite durchsuchen …',
+        none: 'Keine Treffer.',
+        unavailable: 'Die Suche ist gerade nicht verfügbar.',
+    },
+    en: { label: 'Search', placeholder: 'Search this site …', none: 'No results.', unavailable: 'The search is not available right now.' },
+};
+const text = texts[locale.split('-')[0] as keyof typeof texts] ?? texts.en;
+const id = `cms-search-${locale}`;
+---
+
+{config?.enabled && (
+    <cms-search
+        data-endpoint={config.endpoint}
+        data-environment={config.environment}
+        data-locale={locale}
+        data-none={text.none}
+        data-unavailable={text.unavailable}
+        hidden
+    >
+        <form role="search" action="#" autocomplete="off">
+            <label for={id}>{text.label}</label>
+            <input id={id} type="search" name="q" maxlength="200" placeholder={text.placeholder} aria-controls={`${id}-results`} />
+        </form>
+        <p class="cms-search-status" aria-live="polite" hidden></p>
+        <ol id={`${id}-results`} class="cms-search-results" data-search-ignore hidden></ol>
+    </cms-search>
+)}
+
+<script>
+    import { createSearch, renderSegments, type CmsSearch } from '@sitepool/cms-loader/search';
+
+    class CmsSearchElement extends HTMLElement {
+        private search: CmsSearch | null = null;
+        private pending: AbortController | null = null;
+        private timer: ReturnType<typeof setTimeout> | undefined;
+
+        connectedCallback() {
+            const { endpoint, environment } = this.dataset;
+            if (!endpoint || !environment) return;
+
+            this.search = createSearch({ endpoint, environment });
+            this.hidden = false;
+
+            const form = this.querySelector('form')!;
+            const input = this.querySelector('input')!;
+
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                this.run(input.value);
+            });
+            input.addEventListener('input', () => {
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.run(input.value), 200);
+            });
+            this.addEventListener('keydown', (event) => this.navigate(event, input));
+        }
+
+        private async run(query: string) {
+            this.pending?.abort();
+            const results = this.querySelector('ol')!;
+            const status = this.querySelector('p')!;
+
+            if (query.trim() === '') {
+                results.hidden = true;
+                status.hidden = true;
+                return;
+            }
+
+            this.pending = new AbortController();
+
+            try {
+                const answer = await this.search!.query(query, { locale: this.dataset.locale!, signal: this.pending.signal });
+
+                if (answer === null) {
+                    // The search has been switched off since this page was built.
+                    this.hidden = true;
+                    return;
+                }
+
+                results.replaceChildren(
+                    ...answer.hits.map((hit) => {
+                        const item = document.createElement('li');
+                        const link = document.createElement('a');
+                        // A path without a host: it works on every alias of this site.
+                        link.href = new URL(hit.url, location.origin).href;
+                        renderSegments(link, hit.title.length > 0 ? hit.title : [{ text: hit.url, match: false }]);
+                        item.append(link);
+
+                        if (hit.snippet.length > 0) {
+                            const snippet = document.createElement('p');
+                            renderSegments(snippet, hit.snippet);
+                            item.append(snippet);
+                        }
+
+                        return item;
+                    }),
+                );
+                results.hidden = answer.hits.length === 0;
+                status.textContent = answer.hits.length === 0 ? this.dataset.none! : '';
+                status.hidden = answer.hits.length > 0;
+            } catch (error) {
+                if ((error as Error).name === 'AbortError') return;
+                results.hidden = true;
+                status.textContent = this.dataset.unavailable!;
+                status.hidden = false;
+            }
+        }
+
+        /** Arrow keys move through the results, Escape closes the list. */
+        private navigate(event: KeyboardEvent, input: HTMLInputElement) {
+            const links = [...this.querySelectorAll<HTMLAnchorElement>('ol a')];
+            const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+
+            if (event.key === 'Escape') {
+                this.querySelector('ol')!.hidden = true;
+                input.focus();
+            } else if (event.key === 'ArrowDown' && links.length > 0) {
+                event.preventDefault();
+                links[Math.min(index + 1, links.length - 1)].focus();
+            } else if (event.key === 'ArrowUp' && links.length > 0) {
+                event.preventDefault();
+                if (index <= 0) input.focus();
+                else links[index - 1].focus();
+            }
+        }
+    }
+
+    customElements.define('cms-search', CmsSearchElement);
+</script>

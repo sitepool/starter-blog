@@ -1,0 +1,44 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import type { GenericEntry } from '../lib/cms';
+import { pathOf, type PostFields, type SiteContent } from '../lib/site';
+import Picture from './Picture.astro';
+import PostMeta from './PostMeta.astro';
+
+/**
+ * Posts one below the other: title, teaser and details on the left, the image on the right. A post without an image
+ * leaves the space empty. `data-search-ignore`, otherwise a search for a post would also find every list it is in.
+ */
+interface Props {
+    posts: GenericEntry[];
+    site: SiteContent;
+    /** The level of the headings, depending on what is above the list. */
+    heading?: 'h2' | 'h3';
+}
+
+const { posts, site, heading: Heading = 'h2' } = Astro.props;
+---
+
+<ul class="posts" data-search-ignore>
+    {posts.map((post) => {
+        const { description, image } = post.data as PostFields;
+        return (
+            <li>
+                <div>
+                    <Heading>
+                        <a href={pathOf(post)} {...cmsAttrs(post, '$title')}>
+                            {post.data.cms.title}
+                        </a>
+                    </Heading>
+                    {description && <p {...cmsAttrs(post, 'description')}>{description}</p>}
+                    <PostMeta post={post} site={site} />
+                </div>
+                {image && (
+                    <a class="posts__image" href={pathOf(post)} tabindex="-1" aria-hidden="true">
+                        <Picture image={image} sizes="(min-width: 48rem) 20rem, 100vw" {...cmsAttrs(post, 'image')} />
+                    </a>
+                )}
+            </li>
+        );
+    })}
+</ul>

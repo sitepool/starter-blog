@@ -1,0 +1,57 @@
+{
+    "name": "@sitepool/starter-blog",
+    "version": "0.1.0",
+    "description": "Astro template for a blog on sitepool CMS: posts, categories, authors, archive, RSS feed, several languages",
+    "type": "module",
+    "license": "(MIT AND OFL-1.1)",
+    "homepage": "https://github.com/sitepool/starter-blog#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/sitepool/starter-blog.git"
+    },
+    "keywords": [
+        "astro",
+        "astro-template",
+        "withastro",
+        "sitepool",
+        "headless-cms",
+        "blog",
+        "rss"
+    ],
+    "files": [
+        "src",
+        ".env.example",
+        ".gitignore",
+        ".oxfmtrc.json",
+        ".oxlintrc.json",
+        ".vscode",
+        "astro.config.mjs",
+        "tsconfig.json",
+        "CLAUDE.md"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "dev": "astro dev --host 0.0.0.0",
+        "build": "astro build",
+        "preview": "astro preview --host 0.0.0.0",
+        "check": "astro check && oxlint && oxfmt --check",
+        "lint": "oxlint",
+        "format": "oxfmt"
+    },
+    "dependencies": {
+        "@sitepool/cms-loader": "^0.17.0",
+        "astro": "^7.5.0"
+    },
+    "engines": {
+        "node": ">=24"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "@types/node": "^24.19.5",
+        "oxfmt": "0.83.0",
+        "oxlint": "1.98.0",
+        "typescript": "^5.9.3"
+    }
+}

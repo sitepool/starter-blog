@@ -1,0 +1,152 @@
+---
+import { cmsPath } from '@sitepool/cms-loader';
+import type { CmsEntryMeta, FieldSchema } from '@sitepool/cms-loader';
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import { resolveReference, SEO } from '../lib/cms';
+import CmsBlocks from './CmsBlocks.astro';
+
+/**
+ * One field of an entry, drawn from its schema, for the generic placeholder pages. A real page writes
+ * its own markup; this shows the form in which the values arrive.
+ *
+ * `bare` leaves out the <dt>/<dd>, for the items of a list.
+ *
+ * `cms` marks the field for editing on the draft site: cmsAttrs() writes a data-cms attribute, which
+ * becomes the manifest after the build, or disappears if it was no draft build. The mark is on the
+ * <dd>, so on the whole field. In a list every <li> also carries its position
+ * (`cmsAttrs(cms, name, i)`), so that a click on an item leads the browser extension right to it.
+ *
+ * A field can be a list of objects: an **object list** (every item with fields of its own and a
+ * `_key`) or a **block list** (`x-blocks`, drawn by CmsBlocks). `path` is the way to a field inside
+ * it, with the `_key` instead of the position, `['content', 'k3f9a2c1', 'heading']`, so the mark stays
+ * right when the items are reordered.
+ */
+interface Props {
+    name: string;
+    schema: FieldSchema;
+    value: unknown;
+    bare?: boolean;
+    cms?: CmsEntryMeta;
+    path?: string[];
+    /** The locale of the page, where there is no `cms` to take it from. */
+    locale?: string;
+}
+
+interface Asset {
+    url: string;
+    filename: string;
+    mimeType: string;
+    width: number | null;
+    height: number | null;
+    alt: string | null;
+    variants: { width: number; url: string }[];
+}
+
+const { name, schema, value, bare = false, cms, path = [name], locale = cms?.locale ?? 'en' } = Astro.props;
+const label = schema.title ?? name;
+// A list with nothing but SEO details in it draws nothing and needs no label.
+const empty = value === undefined || value === null || value === '' || (Array.isArray(value) && value.every((item) => item?._type === SEO));
+
+const reference =
+    schema['x-reference'] !== undefined && typeof value === 'object' && value !== null && 'collection' in value
+        ? (value as { collection: string; id: string })
+        : undefined;
+const isReference = reference !== undefined;
+const target = reference ? await resolveReference(reference) : undefined;
+
+// An asset field arrives as an object, not as an id: url, dimensions, alternative text. A static
+// build cannot ask again later, so the answer of the delivery API already has all of it.
+const asset = schema['x-asset'] !== undefined && typeof value === 'object' && value !== null ? (value as Asset) : undefined;
+const isImage = asset?.mimeType.startsWith('image/') ?? false;
+
+// The widths the platform offers for this image, ascending, with the original in its own width as the
+// last entry: together a complete srcset. An image narrower than the smallest step has a single
+// entry, then it needs none.
+const srcset = asset && asset.variants.length > 1 ? asset.variants.map((v) => `${v.url} ${v.width}w`).join(', ') : undefined;
+
+const isBlocks = schema['x-blocks'] !== undefined && Array.isArray(value);
+const isObjects = schema.items?.type === 'object' && Array.isArray(value);
+const itemFields = Object.entries(schema.items?.properties ?? {});
+
+const isHtml = schema.contentMediaType === 'text/html' && typeof value === 'string';
+const isList = Array.isArray(value);
+
+const words = {
+    de: { yes: 'Ja', no: 'Nein' },
+    en: { yes: 'Yes', no: 'No' },
+};
+const { yes, no } = words[locale.split('-')[0] as keyof typeof words] ?? words.en;
+const text = typeof value === 'boolean' ? (value ? yes : no) : typeof value === 'object' ? JSON.stringify(value) : String(value ?? '');
+
+const Wrapper = bare ? Fragment : 'dd';
+const marker = bare ? {} : cmsAttrs(cms, path);
+---
+
+{!empty && !bare && <dt data-search-ignore>{label}</dt>}
+{!empty && (
+    <Wrapper {...marker}>
+        {isReference ? (
+            target ? (
+                <a href={cmsPath(target) ?? `/${target.id}/`}>{target.data.cms.title}</a>
+            ) : (
+                <span>{reference?.id}</span>
+            )
+        ) : asset ? (
+            isImage ? (
+                /*
+                 * An <img> on purpose, not Astro's <Image />: the platform renders the sizes, and url and
+                 * variants already point at them. It picks the format from the Accept header (AVIF, WebP,
+                 * otherwise the original). width/height are in the markup so that the page does not
+                 * jump while loading; sizes is an example and belongs to the layout of the page.
+                 *
+                 * alt={... ?? ''}: an empty alt means "decorative, do not read out", which is the right
+                 * thing to say about an image nobody has described.
+                 */
+                <img
+                    src={asset.url}
+                    srcset={srcset}
+                    sizes={srcset ? '(min-width: 960px) 960px, 100vw' : undefined}
+                    width={asset.width ?? undefined}
+                    height={asset.height ?? undefined}
+                    alt={asset.alt ?? ''}
+                    loading="lazy"
+                    decoding="async"
+                />
+            ) : (
+                <a href={asset.url}>{asset.filename}</a>
+            )
+        ) : isBlocks ? (
+            <CmsBlocks name={name} value={value as any} cms={cms} />
+        ) : isObjects ? (
+            <ul>
+                {(value as { _key: string; [field: string]: unknown }[]).map((item, i) => (
+                    <li {...cmsAttrs(cms, path, i)}>
+                        <dl>
+                            {itemFields.map(([inner, innerSchema]) => (
+                                <Astro.self
+                                    name={inner}
+                                    schema={innerSchema}
+                                    value={item[inner]}
+                                    cms={cms}
+                                    path={[...path, item._key, inner]}
+                                />
+                            ))}
+                        </dl>
+                    </li>
+                ))}
+            </ul>
+        ) : isList ? (
+            <ul>
+                {(value as unknown[]).map((item, i) => (
+                    <li {...(bare ? {} : cmsAttrs(cms, path, i))}>
+                        <Astro.self name={name} schema={schema.items ?? {}} value={item} locale={locale} bare />
+                    </li>
+                ))}
+            </ul>
+        ) : isHtml ? (
+            <div class="richtext" set:html={value} />
+        ) : (
+            text
+        )}
+    </Wrapper>
+)}

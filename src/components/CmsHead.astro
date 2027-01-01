@@ -1,0 +1,89 @@
+---
+import type { CmsAlternate } from '@sitepool/cms-loader';
+import { seoOf, type GenericEntry } from '../lib/cms';
+import type { Image } from '../lib/site';
+
+/**
+ * Everything in the `<head>` that search engines and social networks read: title, description,
+ * keywords, `robots`, canonical, `hreflang`, Open Graph and the Twitter card.
+ *
+ * SEO details of the entry (the block `seo`) go first; what is empty there comes from the entry, that
+ * is from what Base.astro passes. The details of the "Website" entry apply to the home page as long as
+ * it has none of its own. Their image is the fallback for every page.
+ *
+ * `sitepool:modified` is the day the entry was published; it becomes the date in the sitemap.
+ */
+interface Props {
+    /** The finished page title, usually "Title – Name". One of its own from the CMS replaces it entirely. */
+    title: string;
+    /** The title for sharing, without the name of the website. */
+    shareTitle: string;
+    description?: string;
+    /** The address of the page, unless the CMS names another one. */
+    canonical: URL;
+    alternates: CmsAlternate[];
+    locale: string;
+    siteName?: string;
+    entry?: GenericEntry;
+    /** The "Website" entry. */
+    settingsEntry?: GenericEntry;
+    home?: boolean;
+    ogType?: 'website' | 'article';
+    /** Never index the page, whatever the CMS says: 404, second versions of a page. */
+    noindex?: boolean;
+    /** The page lists other entries. It changes with them, so its own publication is no date for the sitemap. */
+    listing?: boolean;
+}
+
+const {
+    title,
+    shareTitle,
+    description,
+    canonical: address,
+    alternates,
+    locale,
+    siteName,
+    entry,
+    settingsEntry,
+    home = false,
+    ogType = 'website',
+    noindex = false,
+    listing = false,
+} = Astro.props;
+
+const modified = listing ? null : entry?.data.cms.publishedAt;
+
+const siteSeo = seoOf(settingsEntry);
+const seo = seoOf(entry) ?? (home ? siteSeo : undefined) ?? {};
+
+// `||` and not `??`: a field that was cleared arrives as an empty text.
+const pageDescription = seo.description || description;
+const shareDescription = seo.ogDescription || pageDescription;
+const canonical = seo.canonical || address;
+
+// In a content type of your own, `image` can be anything, even a PDF or a list.
+const own = entry?.data.image as (Image & { mimeType?: string }) | undefined;
+const image = seo.ogImage ?? (own?.mimeType?.startsWith('image/') ? own : undefined) ?? siteSeo?.ogImage;
+const shareImage = image?.variants?.find((variant) => variant.width >= 1200)?.url ?? image?.url;
+
+// Open Graph wants language and country: `de` becomes `de_DE`, `de-at` becomes `de_AT`.
+const { language, region } = new Intl.Locale(locale).maximize();
+---
+
+<title>{seo.title || title}</title>
+{pageDescription && <meta name="description" content={pageDescription} />}
+{seo.keywords && <meta name="keywords" content={seo.keywords} />}
+{(noindex || seo.noindex) && <meta name="robots" content="noindex" />}
+<link rel="canonical" href={canonical} />
+{modified && <meta name="sitepool:modified" content={modified} />}
+{alternates.map(({ hreflang, href }) => (
+    <link rel="alternate" hreflang={hreflang} href={href} />
+))}
+<meta property="og:title" content={seo.ogTitle || seo.title || shareTitle} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={canonical} />
+{siteName && <meta property="og:site_name" content={siteName} />}
+<meta property="og:locale" content={`${language}_${region}`} />
+{shareDescription && <meta property="og:description" content={shareDescription} />}
+{shareImage && <meta property="og:image" content={new URL(shareImage, Astro.site)} />}
+<meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />

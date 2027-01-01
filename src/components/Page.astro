@@ -1,0 +1,48 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import Base from '../layouts/Base.astro';
+import type { GenericEntry } from '../lib/cms';
+import { loadSite, type PageFields } from '../lib/site';
+import Archive from './Archive.astro';
+import Picture from './Picture.astro';
+
+/**
+ * A page: title, introduction, image, text. The page the "Website" entry names as "Page with all posts" lists the
+ * posts by year below its text.
+ */
+interface Props {
+    entry: GenericEntry;
+}
+
+const { entry } = Astro.props;
+const { title, locale, id } = entry.data.cms;
+const { description, image, body } = entry.data as PageFields;
+const site = await loadSite(locale);
+const isArchive = site.archive?.data.cms.id === id;
+---
+
+<Base title={title} description={description} entry={entry} listing={isArchive}>
+    <div class:list={['field', image && 'field--picture']}>
+        <div class="column">
+            <h1 {...cmsAttrs(entry, '$title')}>{title}</h1>
+            {description && (
+                <p class="lead" {...cmsAttrs(entry, 'description')}>
+                    {description}
+                </p>
+            )}
+        </div>
+    </div>
+    {image && (
+        <div class="overlap">
+            <div class="wrap">
+                <Picture image={image} sizes="(min-width: 68rem) 63rem, 100vw" eager {...cmsAttrs(entry, 'image')} />
+            </div>
+        </div>
+    )}
+    {body && <div class="column richtext" {...cmsAttrs(entry, 'body')} set:html={body} />}
+    {isArchive && (
+        <div class="column">
+            <Archive site={site} />
+        </div>
+    )}
+</Base>

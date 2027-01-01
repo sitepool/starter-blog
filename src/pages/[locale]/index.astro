@@ -1,0 +1,13 @@
+---
+import Start from '../../components/Start.astro';
+import { siteLocales } from '../../lib/cms';
+
+/** The home page of every further content locale. With a single locale this page does not exist. */
+export async function getStaticPaths() {
+    const locales = await siteLocales();
+
+    return (locales?.locales ?? []).filter((locale) => locale !== locales?.defaultLocale).map((locale) => ({ params: { locale } }));
+}
+---
+
+<Start locale={Astro.params.locale} />

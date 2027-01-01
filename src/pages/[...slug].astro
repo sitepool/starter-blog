@@ -1,0 +1,30 @@
+---
+import { cmsRouteParam } from '@sitepool/cms-loader';
+import Author from '../components/Author.astro';
+import Category from '../components/Category.astro';
+import Page from '../components/Page.astro';
+import Post from '../components/Post.astro';
+import { allContent, type GenericEntry } from '../lib/cms';
+import { AUTHOR, CATEGORY, PAGE, POST } from '../lib/site';
+
+/**
+ * Every entry at its path: `/blog/which-pot/`, `/category/herbs/`, `/about/`, a translation at `/en/…`. The prefix of
+ * a content type (`blog`, `category`) is set in the CMS and already part of the path. A further content type needs
+ * its component here, without one it gets no pages.
+ */
+const components = { [POST]: Post, [CATEGORY]: Category, [AUTHOR]: Author, [PAGE]: Page };
+
+export async function getStaticPaths() {
+    const { groups } = await allContent();
+
+    return groups
+        .filter((group) => [POST, CATEGORY, AUTHOR, PAGE].includes(group.type.slug))
+        .flatMap((group) => group.entries)
+        .map((entry) => ({ params: { slug: cmsRouteParam(entry) }, props: { entry } }));
+}
+
+const { entry } = Astro.props as { entry: GenericEntry };
+const Component = components[entry.data.cms.type as keyof typeof components];
+---
+
+<Component entry={entry} />

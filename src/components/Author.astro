@@ -1,0 +1,36 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import Base from '../layouts/Base.astro';
+import type { GenericEntry } from '../lib/cms';
+import { loadSite, postsOf, words, type AuthorFields } from '../lib/site';
+import Picture from './Picture.astro';
+import PostList from './PostList.astro';
+
+/** Who is writing: image, short text and all posts. */
+interface Props {
+    entry: GenericEntry;
+}
+
+const { entry } = Astro.props;
+const { title, locale } = entry.data.cms;
+const { image, bio } = entry.data as AuthorFields;
+const site = await loadSite(locale);
+const posts = postsOf(entry, site);
+---
+
+<Base title={title} description={bio} entry={entry} listing>
+    <div class="field">
+        <div class="wrap person">
+            {image && <Picture image={image} sizes="11rem" eager {...cmsAttrs(entry, 'image')} />}
+            <div>
+                <h1 {...cmsAttrs(entry, '$title')}>{title}</h1>
+                {bio && (
+                    <p class="lead" {...cmsAttrs(entry, 'bio')}>
+                        {bio}
+                    </p>
+                )}
+            </div>
+        </div>
+    </div>
+    <div class="wrap">{posts.length > 0 ? <PostList posts={posts} site={site} /> : <p>{words(locale).noPosts}</p>}</div>
+</Base>

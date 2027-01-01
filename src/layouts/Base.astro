@@ -1,0 +1,141 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import CmsHead from '../components/CmsHead.astro';
+import CmsLanguageSwitch from '../components/CmsLanguageSwitch.astro';
+import CmsNavigation from '../components/CmsNavigation.astro';
+import CmsSearch from '../components/CmsSearch.astro';
+import Picture from '../components/Picture.astro';
+import { overviewPath, type GenericEntry } from '../lib/cms';
+import { alternates, feedPath, loadSite, menu, POST, words, type PostFields } from '../lib/site';
+import '../styles/richtext.css';
+import '../styles/site.css';
+
+/**
+ * Header, menu, search, language switch and footer. `entry` is the entry the page shows; a page without an entry
+ * names its locale with `locale`, the home page `home` as well. The content type becomes
+ * `<meta name="sitepool:type">`, which the search can filter by. What search engines and social networks read is
+ * written by CmsHead.astro.
+ */
+interface Props {
+    title?: string;
+    description?: string;
+    entry?: GenericEntry;
+    locale?: string;
+    home?: boolean;
+    noindex?: boolean;
+    /** The page lists other entries and therefore has no date of its own in the sitemap. */
+    listing?: boolean;
+}
+
+const { title, description, entry, locale: given, home = false, noindex = false, listing = false } = Astro.props;
+const site = await loadSite(entry?.data.cms.locale ?? given);
+const { locale, locales, settings, settingsEntry } = site;
+const text = words(locale);
+const root = overviewPath(locale, locales);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+
+const name = settings.name ?? 'Blog';
+const pageTitle = home || title === undefined ? [name, settings.claim].filter(Boolean).join(' – ') : `${title} – ${name}`;
+const type = entry?.data.cms.type ?? undefined;
+const published = type === POST ? (entry?.data as PostFields | undefined)?.date : undefined;
+
+const mainMenu = menu('main-menu', site, Astro.url.pathname);
+const footerMenu = menu('footer-menu', site, Astro.url.pathname);
+const languages = home || entry !== undefined ? alternates(entry, site, Astro.site) : [];
+---
+
+<!doctype html>
+<html lang={locale}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <CmsHead
+            title={pageTitle}
+            shareTitle={title ?? name}
+            description={description}
+            canonical={canonical}
+            alternates={languages}
+            locale={locale}
+            siteName={settings.name}
+            entry={entry}
+            settingsEntry={settingsEntry}
+            home={home}
+            ogType={type === POST ? 'article' : 'website'}
+            noindex={noindex}
+            listing={listing}
+        />
+        {type && <meta name="sitepool:type" content={type} />}
+        {published && <meta property="article:published_time" content={published} />}
+        <link rel="alternate" type="application/rss+xml" title={name} href={feedPath(site)} />
+    </head>
+    <body>
+        <a class="skip" href="#content">
+            {text.skip}
+        </a>
+        <header class="site-header">
+            <div class="wrap">
+                <a class="brand" href={root} {...cmsAttrs(settingsEntry, settings.logo ? 'logo' : 'name')}>
+                    {settings.logo ? <Picture image={{ ...settings.logo, alt: name }} sizes="12rem" eager /> : name}
+                </a>
+                <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>
+                    {text.menu}
+                </button>
+                <div class="site-menu" id="site-menu">
+                    {mainMenu.length > 0 && <CmsNavigation items={mainMenu} label={text.mainMenu} />}
+                    <CmsSearch locale={locale} />
+                    <CmsLanguageSwitch locales={locales} current={locale} entry={entry} />
+                </div>
+            </div>
+        </header>
+        <script is:inline>
+            // Right behind the header, so that the menu on a phone does not open first and then close.
+            // Without JavaScript it is simply open.
+            (() => {
+                const header = document.querySelector('.site-header');
+                const toggle = header.querySelector('.menu-toggle');
+                const open = (state) => {
+                    header.toggleAttribute('data-open', state);
+                    toggle.setAttribute('aria-expanded', String(state));
+                };
+                header.setAttribute('data-ready', '');
+                toggle.hidden = false;
+                toggle.addEventListener('click', () => open(!header.hasAttribute('data-open')));
+                // Escape closes the menu and an open submenu.
+                header.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Escape') return;
+                    if (header.hasAttribute('data-open')) {
+                        open(false);
+                        toggle.focus();
+                    }
+                    const item = document.activeElement.closest('.site-menu nav > ul > li');
+                    if (item) {
+                        item.setAttribute('data-closed', '');
+                        item.querySelector('a, span').focus();
+                        item.addEventListener('focusout', () => item.removeAttribute('data-closed'), { once: true });
+                    }
+                });
+            })();
+        </script>
+        <main id="content">
+            <slot />
+        </main>
+        <footer class="site-footer">
+            <div class="wrap">
+                {settings.footer && <div class="richtext" {...cmsAttrs(settingsEntry, 'footer')} set:html={settings.footer} />}
+                <ul>
+                    {settings.email && (
+                        <li>
+                            <a href={`mailto:${settings.email}`} {...cmsAttrs(settingsEntry, 'email')}>
+                                {settings.email}
+                            </a>
+                        </li>
+                    )}
+                    <li>
+                        <a href={feedPath(site)}>{text.feed}</a>
+                    </li>
+                </ul>
+                {footerMenu.length > 0 && <CmsNavigation items={footerMenu} label={text.footerMenu} />}
+            </div>
+        </footer>
+    </body>
+</html>

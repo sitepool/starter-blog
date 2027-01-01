@@ -1,0 +1,112 @@
+/*
+ * Rich text from the CMS: what the editor can write and a plain page would draw badly —
+ * figures with a caption, the WordPress alignment classes and tables. Deliberately small and
+ * neutral; a real site replaces or extends it. Everything sits below `.richtext`, the container
+ * CmsField puts around an HTML value, so nothing leaks into the rest of the page.
+ */
+.richtext::after {
+    content: '';
+    display: table;
+    clear: both;
+}
+.richtext img {
+    max-width: 100%;
+    height: auto;
+}
+
+.richtext figure {
+    margin: 1.5em 0;
+}
+.richtext figure > img {
+    display: block;
+}
+.richtext figcaption {
+    margin-top: 0.4em;
+    font-size: 0.875em;
+    color: #555;
+}
+
+/* The editor's four alignments, the same names WordPress writes. */
+.richtext .alignleft {
+    float: left;
+    margin: 0.3em 1.5em 1em 0;
+    max-width: 50%;
+}
+.richtext .alignright {
+    float: right;
+    margin: 0.3em 0 1em 1.5em;
+    max-width: 50%;
+}
+.richtext .aligncenter {
+    margin-left: auto;
+    margin-right: auto;
+}
+.richtext figure.aligncenter {
+    display: table;
+}
+.richtext img.aligncenter {
+    display: block;
+}
+.richtext figure.aligncenter figcaption {
+    display: table-caption;
+    caption-side: bottom;
+    text-align: center;
+}
+.richtext .alignwide {
+    width: min(100vw - 2rem, 120%);
+    max-width: none;
+    margin-left: 50%;
+    transform: translateX(-50%);
+}
+.richtext .alignwide > img {
+    width: 100%;
+}
+
+@media (max-width: 40em) {
+    .richtext .alignleft,
+    .richtext .alignright {
+        float: none;
+        margin: 1em 0;
+        max-width: 100%;
+    }
+}
+
+/* Tables: a wide one scrolls on its own instead of widening the page. */
+.richtext table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.5em 0;
+}
+.richtext th,
+.richtext td {
+    border: 1px solid #ccc;
+    padding: 0.35em 0.6em;
+    text-align: left;
+    vertical-align: top;
+}
+.richtext thead th,
+.richtext tr:first-child > th {
+    background: #f4f4f4;
+}
+.richtext caption {
+    caption-side: top;
+    padding-bottom: 0.4em;
+    font-weight: 600;
+    text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+    .richtext figcaption {
+        color: #aaa;
+    }
+    .richtext th,
+    .richtext td {
+        border-color: #555;
+    }
+    .richtext thead th,
+    .richtext tr:first-child > th {
+        background: #2a2a2a;
+    }
+}

@@ -1,0 +1,70 @@
+---
+import type { CmsEntryMeta, FieldSchema } from '@sitepool/cms-loader';
+import { getBlockTypes } from '@sitepool/cms-loader';
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import { SEO } from '../lib/cms';
+import CmsField from './CmsField.astro';
+
+/**
+ * A list of blocks: every block in its order, drawn by `src/blocks/<slug>.astro` if the project has
+ * such a component, otherwise generically from the schema of its block type, the way CmsField draws
+ * the fields of an entry.
+ *
+ * A block component gets `block` (its fields at the top level, plus `_type` and `_key`), `cms` and
+ * `field` (the name of the list). With these it can mark its fields for editing:
+ *
+ * ```astro
+ * <h2 {...cmsAttrs(cms, [field, block._key, 'heading'])}>{block.heading}</h2>
+ * ```
+ *
+ * Only the block as a whole is marked here, by its position: a click on it opens the list at this
+ * place in the browser extension.
+ *
+ * SEO details are not drawn on the page, CmsHead.astro writes them to the `<head>`.
+ */
+interface Block {
+    _type: string;
+    _key: string;
+    [field: string]: unknown;
+}
+
+interface Props {
+    name: string;
+    value: Block[];
+    cms?: CmsEntryMeta;
+}
+
+const { name, value, cms } = Astro.props;
+
+// Eager, so a block without a component of its own costs nothing. The file name is the slug.
+const components = Object.fromEntries(
+    Object.entries(import.meta.glob<{ default: unknown }>('../blocks/*.astro', { eager: true })).map(([path, module]) => [
+        path.replace(/^.*\/|\.astro$/g, ''),
+        module.default,
+    ]),
+);
+
+const schemas = Object.fromEntries((await getBlockTypes()).map((type) => [type.slug, type]));
+---
+
+{value.map((block, i) => {
+    if (block._type === SEO) {
+        return null;
+    }
+    const Component = components[block._type] as any;
+    const type = schemas[block._type];
+
+    return (
+        <section class={`block block--${block._type}`} {...cmsAttrs(cms, name, i)}>
+            {Component ? (
+                <Component block={block} cms={cms} field={name} />
+            ) : (
+                <dl>
+                    {Object.entries((type?.schema.properties ?? {}) as Record<string, FieldSchema>).map(([inner, schema]) => (
+                        <CmsField name={inner} schema={schema} value={block[inner]} cms={cms} path={[name, block._key, inner]} />
+                    ))}
+                </dl>
+            )}
+        </section>
+    );
+})}

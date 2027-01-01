@@ -1,0 +1,44 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import type { GenericEntry } from '../lib/cms';
+import { formatDate, pathOf, words, type PostFields, type SiteContent } from '../lib/site';
+
+/** All posts by year, each with day and title. */
+interface Props {
+    site: SiteContent;
+}
+
+const { site } = Astro.props;
+const text = words(site.locale);
+const years = new Map<string, GenericEntry[]>();
+for (const post of site.posts) {
+    const year = (post.data as PostFields).date?.slice(0, 4) ?? text.undated;
+    years.set(year, [...(years.get(year) ?? []), post]);
+}
+---
+
+<div class="archive" data-search-ignore>
+    {years.size === 0 && <p>{text.noPosts}</p>}
+    {[...years].map(([year, posts]) => (
+        <section>
+            <h2>{year}</h2>
+            <ul>
+                {posts.map((post) => {
+                    const { date } = post.data as PostFields;
+                    return (
+                        <li>
+                            {date && (
+                                <time datetime={date} {...cmsAttrs(post, 'date')}>
+                                    {formatDate(date, site.locale, { day: 'numeric', month: 'long' })}
+                                </time>
+                            )}
+                            <a href={pathOf(post)} {...cmsAttrs(post, '$title')}>
+                                {post.data.cms.title}
+                            </a>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    ))}
+</div>

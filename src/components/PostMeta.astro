@@ -1,0 +1,55 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import type { GenericEntry } from '../lib/cms';
+import { authorOf, categoriesOf, formatDate, pathOf, words, type PostFields, type SiteContent } from '../lib/site';
+
+/**
+ * "September 27, 2026 by Julie Example in Vegetables and Care". What is missing is dropped together with the word
+ * that connects it.
+ */
+interface Props {
+    post: GenericEntry;
+    site: SiteContent;
+}
+
+const { post, site } = Astro.props;
+const { date } = post.data as PostFields;
+const { locale } = post.data.cms;
+const text = words(locale);
+const author = authorOf(post, site);
+const categories = categoriesOf(post, site);
+// Commas and the word before the last item in the language of the page; every "element" is the next category.
+const parts = new Intl.ListFormat(locale).formatToParts(categories.map((_, i) => String(i)));
+---
+
+<p class="meta">
+    {date && (
+        <time datetime={date} {...cmsAttrs(post, 'date')}>
+            {formatDate(date, locale)}
+        </time>
+    )}
+    {author && (
+        <span>
+            {' '}
+            {text.by}{' '}
+            <a href={pathOf(author)} {...cmsAttrs(post, 'author')}>
+                {author.data.cms.title}
+            </a>
+        </span>
+    )}
+    {categories.length > 0 && (
+        <span>
+            {' '}
+            {text.in}{' '}
+            {parts.map(({ type, value }) => {
+                if (type === 'literal') return value;
+                const { category, index } = categories[Number(value)]!;
+                return (
+                    <a href={pathOf(category)} {...cmsAttrs(post, 'categories', index)}>
+                        {category.data.cms.title}
+                    </a>
+                );
+            })}
+        </span>
+    )}
+</p>

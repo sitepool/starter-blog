@@ -1,0 +1,47 @@
+---
+import type { CmsMenuItem } from '@sitepool/cms-loader';
+
+/**
+ * A menu made from a tree list, of any depth: every level is a list, and the component calls itself
+ * for the children. `items` comes from `resolveTree()`, where references have already become paths.
+ * An item without a target is a heading; an external link opens a new window only if the item has a
+ * field `newWindow` that is switched on.
+ *
+ * Without any styling on purpose: a menu that folds out is the website's own business.
+ * `aria-current` and `data-active` tell it where the visitor is.
+ */
+interface Props {
+    items: CmsMenuItem[];
+    /** On the top level only: turns the list into a `<nav>` with a name. */
+    label?: string;
+}
+
+const { items, label } = Astro.props;
+const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+---
+
+{label !== undefined ? (
+    <nav aria-label={label} data-search-ignore>
+        <Astro.self items={items} />
+    </nav>
+) : (
+    <ul>
+        {items.map((item) => (
+            <li data-active={item.active ? '' : undefined}>
+                {item.href === null ? (
+                    <span>{item.label}</span>
+                ) : (
+                    <a
+                        href={item.href}
+                        aria-current={!item.external && item.href === current ? 'page' : undefined}
+                        target={item.external && item.item.newWindow === true ? '_blank' : undefined}
+                        rel={item.external ? 'noopener' : undefined}
+                    >
+                        {item.label}
+                    </a>
+                )}
+                {item.children.length > 0 && <Astro.self items={item.children} />}
+            </li>
+        ))}
+    </ul>
+)}

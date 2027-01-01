@@ -1,0 +1,74 @@
+---
+import { cmsAttrs } from '@sitepool/cms-loader/editable';
+import Base from '../layouts/Base.astro';
+import { HOME_POSTS, loadSite, pathOf, words, type PostFields } from '../lib/site';
+import Picture from './Picture.astro';
+import PostList from './PostList.astro';
+import PostMeta from './PostMeta.astro';
+
+/**
+ * `/`, and `/en/` for every further locale: the claim, the newest post in large and the nine after it. As long as
+ * there is no release, this shows what is still missing, and the build passes all the same.
+ */
+interface Props {
+    locale?: string;
+}
+
+const site = await loadSite(Astro.props.locale);
+const { settings, settingsEntry, archive } = site;
+const text = words(site.locale);
+const [latest, ...more] = site.posts.slice(0, HOME_POSTS);
+const { description, image } = (latest?.data ?? {}) as PostFields;
+---
+
+{!site.activeRelease ? (
+    <Base title={text.home} locale={site.locale} noindex>
+        <div class="field">
+            <div class="column">
+                <h1>{text.comingSoon}</h1>
+                <p class="lead">{site.configured ? text.noRelease : text.notConnected}</p>
+            </div>
+        </div>
+    </Base>
+) : (
+    <Base locale={site.locale} description={settings.claim} home>
+        <div class:list={['field', image && 'field--picture']}>
+            <div class="wrap">
+                <h1 class="claim" {...cmsAttrs(settingsEntry, settings.claim ? 'claim' : 'name')}>
+                    {settings.claim ?? settings.name ?? 'Blog'}
+                </h1>
+                {!latest && <p class="lead">{text.noPosts}</p>}
+            </div>
+        </div>
+        {latest && (
+            <div class="overlap">
+                <article class:list={['wrap', 'latest', image && 'latest--picture']} data-search-ignore>
+                    {image && (
+                        <a class="latest__image" href={pathOf(latest)} tabindex="-1" aria-hidden="true">
+                            <Picture image={image} sizes="(min-width: 64rem) 36rem, 100vw" eager {...cmsAttrs(latest, 'image')} />
+                        </a>
+                    )}
+                    <div>
+                        <h2>
+                            <a href={pathOf(latest)} {...cmsAttrs(latest, '$title')}>
+                                {latest.data.cms.title}
+                            </a>
+                        </h2>
+                        {description && <p {...cmsAttrs(latest, 'description')}>{description}</p>}
+                        <PostMeta post={latest} site={site} />
+                    </div>
+                </article>
+            </div>
+        )}
+        {latest && (
+            <div class="wrap">
+                {more.length > 0 && <PostList posts={more} site={site} />}
+                {archive && (
+                    <p class="all">
+                        <a href={pathOf(archive)}>{text.allPosts}</a>
+                    </p>
+                )}
+            </div>
+        )}
+    </Base>
+)}

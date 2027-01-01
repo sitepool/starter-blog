@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+
+# Holds the delivery token. Never commit it.
+.env
+.env.*
+!.env.example
